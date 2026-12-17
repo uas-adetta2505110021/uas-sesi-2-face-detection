@@ -1,0 +1,62 @@
+services:
+  edge-ai-1:
+    build: .
+    image: uas-edge-ai:latest
+    container_name: edge-ai-1
+    env_file: .env
+    environment:
+      WORKER_ID: edge-ai-1
+    volumes:
+      - /srv/uas/data:/data
+    networks: [edge-net]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 25s
+
+  edge-ai-2:
+    image: uas-edge-ai:latest
+    container_name: edge-ai-2
+    env_file: .env
+    environment:
+      WORKER_ID: edge-ai-2
+    volumes:
+      - /srv/uas/data:/data
+    networks: [edge-net]
+    restart: unless-stopped
+    depends_on:
+      edge-ai-1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 25s
+
+  nginx-lb:
+    image: nginx:1.27-alpine
+    container_name: edge-lb
+    volumes:
+      - ./nginx-lb.conf:/etc/nginx/nginx.conf:ro
+    networks: [edge-net]
+    restart: unless-stopped
+    depends_on:
+      edge-ai-1:
+        condition: service_healthy
+      edge-ai-2:
+        condition: service_healthy
+    ports:
+      - "${JETSON_TS_IP}:80:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/lb-health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+networks:
+  edge-net:
+    driver: bridge

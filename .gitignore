@@ -1,0 +1,28 @@
+# Secrets & runtime
+.env
+*.env
+dashboard/.env
+edge-ai/.env
+.htpasswd*
+*.crt
+*.key
+*.pem
+
+# Database & WAL
+*.db
+*.db-wal
+*.db-shm
+edge-ai/data/
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
